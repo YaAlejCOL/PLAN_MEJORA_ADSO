@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+require_once __DIR__.'/../includes/bootstrap.php';
+function respond(int $status, array $data): void { http_response_code($status); echo json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); exit; }
+function input_data(): array { $raw=file_get_contents('php://input');if(strlen($raw)>65536)respond(413,['success'=>false,'error'=>'Solicitud demasiado grande']);$data=json_decode($raw,true);if(!is_array($data))respond(400,['success'=>false,'error'=>'El cuerpo debe ser un objeto JSON válido']);return $data; }
+try {
+ $method=$_SERVER['REQUEST_METHOD']??'GET';$id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT);
+ if($method==='GET'){$sql='SELECT id,documento,nombre,correo,programa,estado FROM aprendices'.($id?' WHERE id=?':'').' ORDER BY nombre';$q=db()->prepare($sql);$q->execute($id?[$id]:[]);$rows=$q->fetchAll();if($id && !$rows)respond(404,['success'=>false,'error'=>'Aprendiz no encontrado']);respond(200,['success'=>true,'data'=>$id?$rows[0]:$rows,'meta'=>['count'=>count($rows)]]);}
+ if($method==='POST'){$data=validate_apprentice(input_data());$q=db()->prepare('INSERT INTO aprendices(documento,nombre,correo,programa,estado) VALUES(:documento,:nombre,:correo,:programa,:estado)');$q->execute($data);$newId=(int)db()->lastInsertId();respond(201,['success'=>true,'message'=>'Aprendiz creado','data'=>['id'=>$newId]+$data]);}
+ if($method==='PUT'){$data=input_data();$target=(int)($data['id']??$id??0);if($target<1)respond(400,['success'=>false,'error'=>'Se requiere id']);$valid=validate_apprentice($data);$valid['id']=$target;$q=db()->prepare('UPDATE aprendices SET documento=:documento,nombre=:nombre,correo=:correo,programa=:programa,estado=:estado WHERE id=:id');$q->execute($valid);if(!$q->rowCount()){$c=db()->prepare('SELECT id FROM aprendices WHERE id=?');$c->execute([$target]);if(!$c->fetch())respond(404,['success'=>false,'error'=>'Aprendiz no encontrado']);}respond(200,['success'=>true,'message'=>'Aprendiz actualizado','data'=>['id'=>$target]+$valid]);}
+ if($method==='DELETE'){$data=input_data_if_present();$target=(int)($id??$data['id']??0);if($target<1)respond(400,['success'=>false,'error'=>'Se requiere id en query o JSON']);$q=db()->prepare('DELETE FROM aprendices WHERE id=?');$q->execute([$target]);if(!$q->rowCount())respond(404,['success'=>false,'error'=>'Aprendiz no encontrado']);respond(200,['success'=>true,'message'=>'Aprendiz eliminado','data'=>['id'=>$target]]);}
+ header('Allow: GET, POST, PUT, DELETE');respond(405,['success'=>false,'error'=>'Método no permitido']);
+} catch(InvalidArgumentException $e){respond(422,['success'=>false,'error'=>$e->getMessage()]);}catch(PDOException $e){if((string)$e->getCode()==='23000')respond(409,['success'=>false,'error'=>'El documento ya está registrado']);error_log($e->getMessage());respond(500,['success'=>false,'error'=>'Error de base de datos']);}catch(Throwable $e){error_log($e->getMessage());respond(500,['success'=>false,'error'=>'Error interno del servidor']);}
+function input_data_if_present(): array { $raw=file_get_contents('php://input');return $raw===''?[]:(json_decode($raw,true)??[]); }

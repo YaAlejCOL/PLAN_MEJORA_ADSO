@@ -1,0 +1,11 @@
+# Local XAMPP / Android Studio artifacts
+backend/config.local.php
+mobile/AprendicesADSO/local.properties
+mobile/AprendicesADSO/.gradle/
+mobile/AprendicesADSO/**/build/
+storage/sessions/sess_*
+.idea/
+.gradle/
+build/
+local.properties
+*.iml

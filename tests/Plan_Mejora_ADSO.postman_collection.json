@@ -1,0 +1,15 @@
+{
+  "info": {"_postman_id":"f2b09243-3e77-4e11-96b5-3e3483ab9b91","name":"Plan Mejora ADSO - API Aprendices","description":"Colección para probar GET, POST, PUT, DELETE y errores del servicio PHP. Configure base_url como http://localhost/PLAN_MEJORA_ADSO/backend/api/aprendices.php","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [{"key":"base_url","value":"http://localhost/PLAN_MEJORA_ADSO/backend/api/aprendices.php"},{"key":"learner_id","value":"1"}],
+  "item": [
+    {"name":"GET - Listar aprendices","request":{"method":"GET","header":[{"key":"Accept","value":"application/json"}],"url":"{{base_url}}"},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('HTTP 200', () => pm.response.to.have.status(200));","pm.test('JSON y éxito', () => { pm.response.to.be.json; pm.expect(pm.response.json().success).to.eql(true); });"]}}]},
+    {"name":"GET - Consultar por ID","request":{"method":"GET","url":"{{base_url}}?id={{learner_id}}"}},
+    {"name":"POST - Crear aprendiz","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"documento\": \"1098765432\",\n  \"nombre\": \"Aprendiz de prueba\",\n  \"correo\": \"prueba@example.com\",\n  \"programa\": \"ADSO\",\n  \"estado\": \"Activo\"\n}"},"url":"{{base_url}}"},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('HTTP 201', () => pm.response.to.have.status(201));","const body = pm.response.json();","pm.test('Retorna identificador', () => pm.expect(body.data.id).to.be.a('number'));","pm.collectionVariables.set('learner_id', body.data.id);"]}}]},
+    {"name":"PUT - Actualizar aprendiz","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"id\": {{learner_id}},\n  \"documento\": \"1098765432\",\n  \"nombre\": \"Aprendiz de prueba actualizado\",\n  \"correo\": \"prueba@example.com\",\n  \"programa\": \"ADSO\",\n  \"estado\": \"Inactivo\"\n}"},"url":"{{base_url}}"}},
+    {"name":"POST - Validación correo incorrecto (espera 422)","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"documento\":\"555\",\"nombre\":\"Inválido\",\"correo\":\"mal-correo\",\"programa\":\"ADSO\",\"estado\":\"Activo\"}"},"url":"{{base_url}}"}},
+    {"name":"POST - Documento duplicado (espera 409)","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"documento\":\"1001234567\",\"nombre\":\"Duplicado\",\"correo\":\"dup@example.com\",\"programa\":\"ADSO\",\"estado\":\"Activo\"}"},"url":"{{base_url}}"}},
+    {"name":"DELETE - Eliminar aprendiz de prueba","request":{"method":"DELETE","url":"{{base_url}}?id={{learner_id}}"}},
+    {"name":"DELETE - ID inexistente (espera 404)","request":{"method":"DELETE","url":"{{base_url}}?id=999999"}},
+    {"name":"GET - ID inexistente (espera 404)","request":{"method":"GET","url":"{{base_url}}?id=999999"}}
+  ]
+}

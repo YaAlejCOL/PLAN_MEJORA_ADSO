@@ -1,0 +1,12 @@
+<?php
+require_once __DIR__.'/includes/bootstrap.php'; start_secure_session();
+if (!empty($_SESSION['user_id'])) { header('Location: index.php'); exit; }
+$error='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+ try { verify_csrf(); $login=trim((string)($_POST['login']??'')); $password=(string)($_POST['password']??''); if ($login==='' || $password==='') throw new InvalidArgumentException('Completa usuario y contraseña.');
+  $q=db()->prepare('SELECT id,nombre,usuario,password_hash FROM usuarios WHERE usuario=? AND activo=1'); $q->execute([$login]); $user=$q->fetch();
+  if (!$user || !password_verify($password,$user['password_hash'])) throw new InvalidArgumentException('Usuario o contraseña incorrectos.');
+  session_regenerate_id(true); $_SESSION['user_id']=(int)$user['id']; $_SESSION['user_name']=$user['nombre']; $_SESSION['csrf']=bin2hex(random_bytes(32)); header('Location: index.php'); exit;
+ } catch (InvalidArgumentException $ex) { $error=$ex->getMessage(); } catch (Throwable $ex) { $error='No fue posible conectar o validar el acceso. Revisa la configuración e importa la base de datos.'; }
+}
+?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iniciar sesión · ADSO</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="../frontend/assets/css/app.css" rel="stylesheet"></head><body class="login-page"><main class="login-card"><div class="brand-mark">ADSO</div><p class="text-uppercase text-primary fw-semibold small mb-1">Sistema de gestión</p><h1 class="h3 mb-4">Iniciar sesión</h1><?php if($error): ?><div class="alert alert-danger" role="alert"><?=e($error)?></div><?php endif; ?><form method="post" novalidate><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><div class="mb-3"><label class="form-label" for="login">Usuario</label><input class="form-control form-control-lg" id="login" name="login" autocomplete="username" required value="<?=e($_POST['login']??'')?>"></div><div class="mb-4"><label class="form-label" for="password">Contraseña</label><input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required></div><button class="btn btn-primary btn-lg w-100">Entrar al sistema</button></form><p class="text-secondary small mt-4 mb-0">Acceso de demostración: <strong>admin</strong> / <strong>Admin123!</strong></p></main></body></html>
